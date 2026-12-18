@@ -1,0 +1,16 @@
+HƯỚNG DẪN ĐẶT FILE FIRMWARE (.bin) VÀO THƯ MỤC NÀY
+==================================================
+
+Chép đủ 4 file .bin xuất từ Arduino IDE vào thư mục này và đổi tên chính xác như sau:
+1. bootloader.bin  (từ file TenProject.ino.bootloader.bin)
+2. partitions.bin  (từ file TenProject.ino.partitions.bin)
+3. boot_app0.bin   (lấy từ đường dẫn hiển thị trong log esptool khi biên dịch)
+4. firmware.bin    (từ file TenProject.ino.bin)
+
+LƯU Ý QUAN TRỌNG:
+- Các file manifest_*.json mặc định cấu hình cho chip ESP32-S3 (offset bootloader = 0).
+- Nếu dòng máy nào dùng ESP32 thường (không phải S3), hãy mở file manifest tương ứng và sửa:
+    + "chipFamily": "ESP32"
+    + offset của bootloader.bin từ 0 thành 4096
+- Về sau mỗi lần ra bản cập nhật mới, bạn CHỈ CẦN ghi đè duy nhất file firmware.bin
+  và sửa dòng "version" trong file manifest tương ứng (ví dụ "V9.1"). Trang web sẽ tự cập nhật số phiên bản!

@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trạm Cập Nhật Firmware Qua USB</title>
+  <script
+    type="module"
+    src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"
+  ></script>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --surface: #111c30;
+      --surface-2: #172540;
+      --border: #243656;
+      --text: #e6eefc;
+      --muted: #93a7c7;
+      --primary: #0ea5e9;
+      --primary-hover: #0284c7;
+      --success: #10b981;
+      --warn-bg: rgba(245, 158, 11, 0.12);
+      --warn-border: rgba(245, 158, 11, 0.45);
+      --warn-text: #fcd34d;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --danger-border: rgba(239, 68, 68, 0.5);
+      --danger-text: #fca5a5;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top, #132340 0%, var(--bg) 60%);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      padding: 28px 16px 48px;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .badge-top {
+      display: inline-block;
+      background: rgba(14, 165, 233, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(14, 165, 233, 0.35);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: 26px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #ffffff;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 14.5px;
+      max-width: 620px;
+      margin: 0 auto;
+    }
+
+    /* Browser / HTTPS alert */
+    .alert {
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      font-size: 14px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .alert-danger {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+      display: none;
+    }
+
+    .alert-warning {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .alert-icon {
+      font-size: 18px;
+      line-height: 1.3;
+      flex-shrink: 0;
+    }
+
+    .alert strong {
+      color: #fff;
+    }
+
+    /* Steps bar */
+    .steps-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      margin-bottom: 22px;
+    }
+
+    .steps-title {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #7dd3fc;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .step-item {
+      background: var(--surface-2);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .step-item b {
+      color: var(--text);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    /* Device selector grid */
+    .section-label {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: #fff;
+    }
+
+    .device-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .device-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      position: relative;
+      text-align: left;
+      color: var(--text);
+      width: 100%;
+    }
+
+    .device-card:hover {
+      border-color: #3b82f6;
+      transform: translateY(-2px);
+    }
+
+    .device-card.active {
+      border-color: var(--primary);
+      background: linear-gradient(180deg, rgba(14, 165, 233, 0.14) 0%, var(--surface) 100%);
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.2);
+    }
+
+    .device-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .device-icon {
+      font-size: 24px;
+    }
+
+    .ver-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .device-name {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #fff;
+    }
+
+    .device-desc {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Active flash panel */
+    .flash-panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      margin-bottom: 24px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .flash-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .panel-header h2 {
+      font-size: 20px;
+      color: #fff;
+    }
+
+    .chip-tag {
+      font-size: 12.5px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+
+    .changelog {
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .changelog strong {
+      color: var(--text);
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .changelog ul {
+      padding-left: 18px;
+    }
+
+    .changelog li {
+      margin-bottom: 4px;
+    }
+
+    .flash-action {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+      padding: 8px 0;
+    }
+
+    .btn-flash {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 14px 28px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(14, 165, 233, 0.28);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .btn-flash:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-flash:active {
+      transform: translateY(0);
+    }
+
+    .slot-error {
+      display: inline-block;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13.5px;
+    }
+
+    .keep-data-note {
+      font-size: 12.5px;
+      color: var(--muted);
+      max-width: 560px;
+    }
+
+    .keep-data-note b {
+      color: #6ee7b7;
+    }
+
+    /* FAQ / Troubleshooting */
+    .faq-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+
+    .faq-section h3 {
+      font-size: 16px;
+      margin-bottom: 12px;
+      color: #fff;
+    }
+
+    details {
+      border-top: 1px solid var(--border);
+      padding: 10px 0;
+    }
+
+    details:first-of-type {
+      border-top: none;
+      padding-top: 4px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+      color: #e2e8f0;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    summary::after {
+      content: "+";
+      font-size: 18px;
+      color: var(--primary);
+    }
+
+    details[open] summary::after {
+      content: "−";
+    }
+
+    details p, details ul {
+      margin-top: 8px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    details ul {
+      padding-left: 18px;
+    }
+
+    details a {
+      color: #38bdf8;
+      text-decoration: none;
+    }
+
+    details a:hover {
+      text-decoration: underline;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 28px;
+      font-size: 12.5px;
+      color: #64748b;
+    }
+
+    @media (max-width: 520px) {
+      h1 { font-size: 22px; }
+      .btn-flash { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge-top">ESP WEB FLASHING TOOL</div>
+      <h1>Trạm Cập Nhật Firmware Qua USB</h1>
+      <p>
+        Chọn đúng dòng máy bên dưới, cắm cáp USB vào máy tính và nạp trực tiếp trên trình duyệt — không cần cài phần mềm.
+      </p>
+    </header>
+
+    <!-- Cảnh báo tự động nếu mở bằng điện thoại / Safari / Zalo / không phải HTTPS -->
+    <div id="browserAlert" class="alert alert-danger">
+      <div class="alert-icon">⛔</div>
+      <div id="browserAlertText"></div>
+    </div>
+
+    <!-- Cảnh báo an toàn nguồn 12V -->
+    <div class="alert alert-warning">
+      <div class="alert-icon">⚠️</div>
+      <div>
+        <strong>QUAN TRỌNG TRƯỚC KHI CẮM CÁP:</strong> Vui lòng <strong>rút hoàn toàn nguồn adapter 12V</strong> khỏi máy trước khi cắm cáp USB vào máy tính để tránh xông ngược nguồn và tránh bơm tự chạy khi mạch khởi động lại.
+      </div>
+    </div>
+
+    <!-- Hướng dẫn nhanh 3 bước -->
+    <div class="steps-card">
+      <div class="steps-title">Quy trình nạp nhanh 3 bước</div>
+      <div class="steps-grid">
+        <div class="step-item">
+          <b>1. Rút nguồn 12V & Cắm cáp</b>
+          Dùng cáp USB có truyền dữ liệu cắm từ mạch điều khiển vào cổng USB máy tính.
+        </div>
+        <div class="step-item">
+          <b>2. Chọn đúng dòng máy</b>
+          Bấm chọn 1 trong 3 thiết bị bên dưới rồi nhấn nút <em>Cắm Cáp &amp; Nạp Firmware</em>.
+        </div>
+        <div class="step-item">
+          <b>3. Chọn cổng COM &amp; Đợi xong</b>
+          Chọn cổng COM hiện ra, <em>không tích Erase device</em> nếu muốn giữ Wi-Fi và hệ số cũ.
+        </div>
+      </div>
+    </div>
+
+    <!-- Bước chọn dòng máy -->
+    <div class="section-label">Chọn dòng máy cần cập nhật:</div>
+    <div class="device-grid" role="tablist">
+      <button
+        type="button"
+        class="device-card active"
+        data-target="panel-3chat"
+        onclick="selectDevice('panel-3chat', this)"
+      >
+        <div class="device-top">
+          <span class="device-icon">🧪</span>
+          <span class="ver-pill" id="ver-3chat">V9.0</span>
+        </div>
+        <div class="device-name">Máy Test 3 Chất</div>
+        <div class="device-desc">Đo &amp; châm tự động dKH, Ca, Mg</div>
+      </button>
+
+      <button
+        type="button"
+        class="device-card"
+        data-target="panel-no3po4"
+        onclick="selectDevice('panel-no3po4', this)"
+      >
+        <div class="device-top">
+          <span class="device-icon">🔬</span>
+          <span class="ver-pill" id="ver-no3po4">V5.0</span>
+        </div>
+        <div class="device-name">Máy Test NO3 / PO4</div>
+        <div class="device-desc">Đo màu tự động &amp; cân bằng NO3, PO4</div>
+      </button>
+
+      <button
+        type="button"
+        class="device-card"
+        data-target="panel-bomcham"
+        onclick="selectDevice('panel-bomcham', this)"
+      >
+        <div class="device-top">
+          <span class="device-icon">💧</span>
+          <span class="ver-pill" id="ver-bomcham">V3.0</span>
+        </div>
+        <div class="device-name">Máy Bơm Châm Tự Động</div>
+        <div class="device-desc">Bộ bơm châm dung dịch đa kênh (Dosing)</div>
+      </button>
+    </div>
+
+    <!-- Panel 1: Máy Test 3 Chất -->
+    <section id="panel-3chat" class="flash-panel active">
+      <div class="panel-header">
+        <h2>🧪 Máy Test 3 Chất (dKH - Ca - Mg)</h2>
+        <span class="chip-tag">Chip: ESP32-S3 • File: manifest_3chat.json</span>
+      </div>
+      <div class="changelog">
+        <strong>Điểm mới trong bản cập nhật:</strong>
+        <ul>
+          <li>Sửa lỗi treo kết nối Telegram không phản hồi lệnh điều khiển.</li>
+          <li>Tối ưu tốc độ phản hồi Web App và tính ổn định Wi-Fi khi hoạt động dài ngày.</li>
+          <li>Hỗ trợ cập nhật OTA cho các phiên bản tiếp theo.</li>
+        </ul>
+      </div>
+      <div class="flash-action">
+        <esp-web-install-button manifest="./manifest_3chat.json">
+          <button slot="activate" class="btn-flash">⚡ Cắm Cáp &amp; Nạp Firmware (Test 3 Chất)</button>
+          <span slot="unsupported" class="slot-error">
+            Trình duyệt không hỗ trợ nạp USB. Vui lòng mở bằng Chrome, Edge hoặc Cốc Cốc trên máy tính.
+          </span>
+          <span slot="not-allowed" class="slot-error">
+            Trang web phải chạy trên địa chỉ HTTPS mới có thể kết nối cổng USB.
+          </span>
+        </esp-web-install-button>
+        <p class="keep-data-note">
+          Mẹo: Khi cửa sổ nạp hiện ra, <b>BỎ TÍCH ô "Erase device"</b> để giữ nguyên Wi-Fi, Telegram và hệ số hiệu chuẩn cũ.
+        </p>
+      </div>
+    </section>
+
+    <!-- Panel 2: Máy Test NO3 / PO4 -->
+    <section id="panel-no3po4" class="flash-panel">
+      <div class="panel-header">
+        <h2>🔬 Máy Test NO3 / PO4 Tự Động</h2>
+        <span class="chip-tag">Chip: ESP32-S3 • File: manifest_no3po4.json</span>
+      </div>
+      <div class="changelog">
+        <strong>Điểm mới trong bản cập nhật:</strong>
+        <ul>
+          <li>Khắc phục lỗi không phản hồi lệnh Telegram và lỗi ghi OTA.</li>
+          <li>Cải thiện độ ổn định kết nối Wi-Fi và màn hình hiển thị IP.</li>
+          <li>Hỗ trợ nhập trực tiếp kết quả thực tế để máy tự tính hệ số.</li>
+        </ul>
+      </div>
+      <div class="flash-action">
+        <esp-web-install-button manifest="./manifest_no3po4.json">
+          <button slot="activate" class="btn-flash">⚡ Cắm Cáp &amp; Nạp Firmware (NO3 / PO4)</button>
+          <span slot="unsupported" class="slot-error">
+            Trình duyệt không hỗ trợ nạp USB. Vui lòng mở bằng Chrome, Edge hoặc Cốc Cốc trên máy tính.
+          </span>
+          <span slot="not-allowed" class="slot-error">
+            Trang web phải chạy trên địa chỉ HTTPS mới có thể kết nối cổng USB.
+          </span>
+        </esp-web-install-button>
+        <p class="keep-data-note">
+          Mẹo: Khi cửa sổ nạp hiện ra, <b>BỎ TÍCH ô "Erase device"</b> để giữ nguyên Wi-Fi, Telegram và hệ số hiệu chuẩn cũ.
+        </p>
+      </div>
+    </section>
+
+    <!-- Panel 3: Máy Bơm Châm -->
+    <section id="panel-bomcham" class="flash-panel">
+      <div class="panel-header">
+        <h2>💧 Máy Bơm Châm Tự Động (Dosing)</h2>
+        <span class="chip-tag">Chip: ESP32-S3 • File: manifest_bomcham.json</span>
+      </div>
+      <div class="changelog">
+        <strong>Điểm mới trong bản cập nhật:</strong>
+        <ul>
+          <li>Ổn định lịch trình bơm châm và đồng bộ thời gian thực.</li>
+          <li>Khắc phục lỗi treo phản hồi lệnh Telegram từ xa.</li>
+          <li>Tối ưu kết nối Wi-Fi tự động phục hồi khi mất mạng.</li>
+        </ul>
+      </div>
+      <div class="flash-action">
+        <esp-web-install-button manifest="./manifest_bomcham.json">
+          <button slot="activate" class="btn-flash">⚡ Cắm Cáp &amp; Nạp Firmware (Bơm Châm)</button>
+          <span slot="unsupported" class="slot-error">
+            Trình duyệt không hỗ trợ nạp USB. Vui lòng mở bằng Chrome, Edge hoặc Cốc Cốc trên máy tính.
+          </span>
+          <span slot="not-allowed" class="slot-error">
+            Trang web phải chạy trên địa chỉ HTTPS mới có thể kết nối cổng USB.
+          </span>
+        </esp-web-install-button>
+        <p class="keep-data-note">
+          Mẹo: Khi cửa sổ nạp hiện ra, <b>BỎ TÍCH ô "Erase device"</b> để giữ nguyên lịch bơm và hiệu chuẩn lưu lượng cũ.
+        </p>
+      </div>
+    </section>
+
+    <!-- Xử lý sự cố thường gặp -->
+    <section class="faq-section">
+      <h3>🛠️ Xử lý sự cố khi nạp firmware</h3>
+
+      <details>
+        <summary>1. Cắm cáp vào máy tính nhưng không thấy hiện cổng COM nào?</summary>
+        <ul>
+          <li><strong>Kiểm tra lại dây cáp:</strong> Rất nhiều dây USB-C sạc điện thoại không có lõi truyền dữ liệu. Hãy thử đổi sang cáp sạc chính hãng có truyền data.</li>
+          <li><strong>Đúng cổng trên mạch ESP32-S3:</strong> Nếu mạch có 2 cổng USB-C, hãy thử cắm sang cổng còn lại (thường ghi chữ <em>UART</em> hoặc <em>COM</em>).</li>
+          <li><strong>Thiếu driver máy tính:</strong> Nếu máy tính Windows chưa nhận cổng COM, tải driver <a href="https://www.wch-ic.com/downloads/CH341SER_EXE.html" target="_blank" rel="noopener">CH340/CH343</a> hoặc <a href="https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers" target="_blank" rel="noopener">CP2102</a> rồi cài đặt lại.</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>2. Đã chọn cổng COM nhưng báo lỗi "Failed to initialize" / không kết nối được?</summary>
+        <p>
+          Hãy đưa chip vào chế độ nạp thủ công: <strong>Nhấn giữ nút BOOT</strong> trên mạch → <strong>Bấm nhả nút RST (EN)</strong> 1 lần → <strong>Thả nút BOOT</strong> ra, sau đó bấm nút nạp trên web lại ngay.
+        </p>
+      </details>
+
+      <details>
+        <summary>3. Khi nào nên tích ô "Erase device" (Xóa sạch bộ nhớ)?</summary>
+        <p>
+          <strong>Không nên tích</strong> khi chỉ cập nhật sửa lỗi — bỏ tích sẽ giữ nguyên Wi-Fi, Telegram Bot và hệ số hiệu chuẩn cũ. Chỉ tích <em>Erase device</em> khi máy bị lỗi dữ liệu nặng hoặc bạn muốn xóa trắng toàn bộ để cài lại từ đầu.
+        </p>
+      </details>
+
+      <details>
+        <summary>4. Nạp xong 100% rồi cần làm gì tiếp theo?</summary>
+        <p>
+          Đợi thông báo <em>Installation complete!</em>, rút cáp USB ra khỏi máy tính rồi cắm lại nguồn adapter 12V cho máy hoạt động bình thường.
+        </p>
+      </details>
+    </section>
+
+    <footer>
+      Hỗ trợ Google Chrome • Microsoft Edge • Cốc Cốc trên Windows / macOS / Linux
+    </footer>
+  </div>
+
+  <script>
+    // Chuyển đổi giữa các dòng máy
+    function selectDevice(panelId, cardEl) {
+      document.querySelectorAll(".device-card").forEach((el) => el.classList.remove("active"));
+      document.querySelectorAll(".flash-panel").forEach((el) => el.classList.remove("active"));
+      cardEl.classList.add("active");
+      const target = document.getElementById(panelId);
+      if (target) target.classList.add("active");
+    }
+
+    // Kiểm tra trình duyệt có hỗ trợ Web Serial & HTTPS hay không
+    (function checkEnvironment() {
+      const alertBox = document.getElementById("browserAlert");
+      const alertText = document.getElementById("browserAlertText");
+
+      const isLocal = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+      const isHttps = location.protocol === "https:";
+
+      if (!isHttps && !isLocal) {
+        alertBox.style.display = "flex";
+        alertText.innerHTML =
+          "<strong>Lỗi địa chỉ truy cập:</strong> Trình duyệt yêu cầu mở trang qua <strong>HTTPS</strong> (ví dụ GitHub Pages) mới cho phép nạp USB. Không mở trực tiếp bằng file trên máy tính (<code>file://</code>).";
+        return;
+      }
+
+      if (!("serial" in navigator)) {
+        alertBox.style.display = "flex";
+        alertText.innerHTML =
+          "<strong>Trình duyệt này không hỗ trợ nạp USB:</strong> Vui lòng mở đường link này trên <strong>máy tính</strong> bằng trình duyệt <strong>Google Chrome, Microsoft Edge hoặc Cốc Cốc</strong> (không mở trên điện thoại hoặc trong ứng dụng Zalo/Facebook).";
+      }
+    })();
+
+    // Tự động đọc số version mới nhất từ các file manifest_*.json để hiển thị lên thẻ
+    const manifestMap = [
+      { id: "ver-3chat", file: "./manifest_3chat.json" },
+      { id: "ver-no3po4", file: "./manifest_no3po4.json" },
+      { id: "ver-bomcham", file: "./manifest_bomcham.json" },
+    ];
+
+    manifestMap.forEach(({ id, file }) => {
+      fetch(file, { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data && data.version) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = data.version;
+          }
+        })
+        .catch(() => {
+          // Giữ version mặc định trong HTML nếu không đọc được
+        });
+    });
+  </script>
+</body>
+</html>
